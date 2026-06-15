@@ -1,0 +1,17 @@
+{
+  "name": "vuln-express-fixture",
+  "version": "1.0.0",
+  "description": "INTENTIONALLY VULNERABLE Express app - security scanner test fixture. DO NOT DEPLOY.",
+  "private": true,
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "4.18.2",
+    "cookie-parser": "1.4.6",
+    "node-serialize": "0.0.4",
+    "axios": "1.6.0",
+    "lodash": "4.17.11"
+  }
+}
