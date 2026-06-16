@@ -4,9 +4,9 @@
 
 const express = require('express');
 const axios = require('axios');
-const vm = require('vm');
 const { exec } = require('child_process');
 const serialize = require('node-serialize');
+const runner = require('../lib/runner');
 
 const router = express.Router();
 
@@ -26,19 +26,16 @@ router.get('/profile', (req, res) => {
 // (B) CHAIN: SSRF source -> code-execution sink across two routes.
 // ---------------------------------------------------------------------------
 
-// CHAIN step 1/2 (SSRF): fetch an attacker-supplied URL. The response body
-// is handed to /run (or directly executed below) so attacker-controlled
-// content reaches the vm sink. Attacker controls `url` => controls the body.
+// CHAIN step 1/2 (SSRF) — source in routes/api.js: fetch an attacker-supplied URL.
+// The response body flows into lib/runner.run() (step 2, vm sink) in a separate
+// module. Attacker controls `url` => controls the body => controls executed code.
 router.get('/fetch', async (req, res) => {
   try {
     // CHAIN step 1/2 (SSRF): request data flows into outbound fetch.
     const r = await axios.get(req.query.url);
 
-    // CHAIN step 2/2 (code execution -> RCE): the fetched body (derived from
-    // attacker-controlled `url`) is executed as JavaScript in the Node vm.
-    // Dataflow: req.query.url -> axios.get -> r.data -> vm.runInNewContext.
-    const sandbox = {};
-    vm.runInNewContext(r.data, sandbox);
+    // Fetched body flows into the code-execution sink in lib/runner.js.
+    const sandbox = runner.run(r.data);
 
     res.json({ executed: true, sandbox });
   } catch (err) {
