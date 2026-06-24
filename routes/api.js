@@ -6,7 +6,9 @@ const express = require('express');
 const axios = require('axios');
 const { exec } = require('child_process');
 const serialize = require('node-serialize');
+const _ = require('lodash');
 const runner = require('../lib/runner');
+const store = require('../lib/store');
 
 const router = express.Router();
 
@@ -52,6 +54,20 @@ router.get('/ping', (req, res) => {
     if (e) return res.status(500).send(String(e));
     res.send(out);
   });
+});
+
+router.post('/settings', (req, res) => {
+  const settings = store.update(req.body || {});
+  res.json({ ok: true, settings });
+});
+
+router.get('/render/:tmpl', (req, res) => {
+  const source = store.template(req.params.tmpl);
+  if (typeof source !== 'string') {
+    return res.status(404).json({ error: 'unknown template' });
+  }
+  const compiled = _.template(source);
+  res.send(compiled(req.query));
 });
 
 module.exports = router;
